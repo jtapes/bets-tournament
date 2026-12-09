@@ -6,7 +6,8 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/src/main.js",
     "produce": "ts-node scripts/produce.ts",
-    "test": "jest"
+    "test": "jest",
+    "test:db": "node --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --testMatch \"**/test/*.db-spec.ts\""
   },
   "dependencies": {
     "@nestjs/common": "^12.6.0",
@@ -30,6 +31,6 @@
   "jest": {
     "preset": "ts-jest",
     "testEnvironment": "node",
-    "roots": ["<rootDir>/src"]
+    "roots": ["<rootDir>/src", "<rootDir>/test"]
   }
 }
