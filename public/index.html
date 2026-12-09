@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f3fa">
+  <title>Турнир на ставках</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <a class="logo" href="#leaderboard" aria-label="Турнир на ставках">
+        <svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3M17 6h2.5a2.5 2.5 0 0 1-2.6 3M12 13v4M8.5 20h7"/></svg>
+        <span class="logo-text">Турнир<small>на ставках</small></span>
+      </a>
+
+      <nav class="nav" id="nav">
+        <a href="#leaderboard" data-tab="leaderboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11H3v10h5Zm0 0h8m-8 0V5h8v16m0 0h5v-7h-5"/></svg>
+          <span>Лидерборд</span>
+        </a>
+        <a href="#bets" data-tab="bets">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>
+          <span>Ставки</span>
+        </a>
+        <a href="#simulator" data-tab="simulator" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+          <span>Симулятор</span>
+        </a>
+      </nav>
+
+      <section class="rates-box" aria-labelledby="rates-title">
+        <h2 class="side-title" id="rates-title">Курсы к USD</h2>
+        <dl class="rates" id="rates"></dl>
+      </section>
+
+      <label class="me-field">
+        <span class="avatar" id="me-avatar" aria-hidden="true"></span>
+        <span class="me-label">Я</span>
+        <input id="me-input" class="input" placeholder="playerId" autocomplete="off" list="players">
+      </label>
+    </aside>
+
+    <main class="main">
+      <!-- Лидерборд -->
+      <section id="tab-leaderboard" class="tab">
+        <header class="head-row">
+          <div class="page-title">
+            <h1>Лидерборд</h1>
+            <p class="muted">1 очко за каждый выигранный доллар. Отменённые ставки не считаются.</p>
+          </div>
+          <div class="segmented" id="lb-presets" role="group" aria-label="Период">
+            <button type="button" data-preset="all" class="active">Всё время</button>
+            <button type="button" data-preset="day">24 часа</button>
+            <button type="button" data-preset="week">7 дней</button>
+            <button type="button" data-preset="custom">Свои даты</button>
+          </div>
+        </header>
+
+        <div class="period-dates" id="lb-dates" hidden>
+          <label class="field"><span class="field-label">С</span><input class="input" type="datetime-local" id="lb-from"></label>
+          <label class="field"><span class="field-label">По</span><input class="input" type="datetime-local" id="lb-to"></label>
+        </div>
+
+        <dl class="panel scoreboard" id="lb-stats"></dl>
+
+        <div class="podium" id="podium"></div>
+
+        <div class="panel board">
+          <div id="lb-table"></div>
+          <div class="me-row" id="me-card" hidden>
+            <span class="pos" id="me-pos"></span>
+            <span class="player-cell">
+              <span class="avatar" id="me-row-avatar" aria-hidden="true"></span>
+              <span class="player-name"><b id="me-name"></b><small id="me-note">моё место</small></span>
+              <button type="button" class="btn btn-sm" id="me-bets" aria-label="Мои ставки">
+                <span class="btn-text">Мои ставки</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+            </span>
+            <span class="num" id="me-pts"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ставки -->
+      <section id="tab-bets" class="tab" hidden>
+        <header class="head-row">
+          <div class="page-title">
+            <h1>Ставки</h1>
+            <p class="muted">Из событий bet.settled и bet.rollback. Дубли схлопнуты, битые события ушли в DLQ и здесь не видны.</p>
+          </div>
+        </header>
+
+        <div class="kpis" id="stats"></div>
+
+        <form class="filters" id="filters" autocomplete="off">
+          <div class="toolbar">
+            <label class="search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
+              <input class="input" name="betId" placeholder="Поиск по betId" aria-label="betId, часть id">
+            </label>
+            <input class="input tb-player" name="playerId" placeholder="playerId" aria-label="playerId, точно" list="players">
+            <div class="segmented tb-currency" id="currency-chips" role="group" aria-label="Валюта"></div>
+            <select class="input tb-status" name="status" aria-label="Статус">
+              <option value="">Все статусы</option>
+              <option value="settled">Засчитана</option>
+              <option value="rolled_back">Отменена</option>
+            </select>
+            <button type="button" class="btn tb-more" id="filters-toggle" aria-expanded="false" aria-controls="filters-more">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+              <span>Ещё фильтры</span><span class="count" id="filters-count" hidden></span>
+            </button>
+          </div>
+
+          <div class="more" id="filters-more" role="dialog" aria-label="Ещё фильтры" hidden>
+            <div class="more-head">
+              <h2>Ещё фильтры</h2>
+              <button type="button" class="btn btn-icon" data-close aria-label="Закрыть">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
+            <div class="more-body">
+              <label class="field span-2"><span class="field-label">Результат</span>
+                <select class="input" name="result">
+                  <option value="">Любой</option>
+                  <option value="win">Выигрыш</option>
+                  <option value="loss">Проигрыш</option>
+                </select>
+              </label>
+              <fieldset class="field span-2">
+                <legend class="field-label">Ставка, $</legend>
+                <div class="pair">
+                  <input class="input" name="stakeMin" type="number" min="0" step="any" placeholder="от" aria-label="Ставка от, $">
+                  <input class="input" name="stakeMax" type="number" min="0" step="any" placeholder="до" aria-label="Ставка до, $">
+                </div>
+              </fieldset>
+              <fieldset class="field span-2">
+                <legend class="field-label">Выигрыш, $</legend>
+                <div class="pair">
+                  <input class="input" name="winMin" type="number" min="0" step="any" placeholder="от" aria-label="Выигрыш от, $">
+                  <input class="input" name="winMax" type="number" min="0" step="any" placeholder="до" aria-label="Выигрыш до, $">
+                </div>
+              </fieldset>
+              <fieldset class="field span-2">
+                <legend class="field-label">Дата расчёта (settledAt)</legend>
+                <div class="pair pair-stack">
+                  <input class="input" name="from" type="datetime-local" aria-label="Рассчитана с">
+                  <input class="input" name="to" type="datetime-local" aria-label="Рассчитана по">
+                </div>
+              </fieldset>
+              <fieldset class="field span-2">
+                <legend class="field-label">Сортировка</legend>
+                <div class="pair pair-stack">
+                  <select class="input" name="sort" aria-label="Сортировать">
+                    <option value="received">По получению</option>
+                    <option value="settledAt">По дате расчёта</option>
+                    <option value="points">По очкам</option>
+                    <option value="winAmount">По выигрышу, $</option>
+                    <option value="stake">По ставке, $</option>
+                  </select>
+                  <select class="input" name="order" aria-label="Порядок">
+                    <option value="desc">Сначала большие</option>
+                    <option value="asc">Сначала меньшие</option>
+                  </select>
+                </div>
+              </fieldset>
+            </div>
+            <div class="more-foot">
+              <button type="button" class="btn" id="filters-reset">Сбросить всё</button>
+              <button type="button" class="btn btn-primary" data-close>Готово</button>
+            </div>
+          </div>
+        </form>
+        <div class="backdrop" id="filters-backdrop" hidden></div>
+
+        <div id="bets-list"></div>
+        <div class="pager" id="pager"></div>
+      </section>
+
+      <!-- Симулятор -->
+      <section id="tab-simulator" class="tab" hidden>
+        <header class="head-row">
+          <div class="page-title">
+            <h1>Симулятор</h1>
+            <p class="muted">Продюсер в браузере: события уходят в RabbitMQ и обрабатываются как настоящие.</p>
+          </div>
+          <div class="queues" id="queues"></div>
+        </header>
+
+        <div class="sim">
+          <div class="panel actions">
+            <div class="action">
+              <h2>Демо-сценарий</h2>
+              <p>Дубль, отмена до и после расчёта, проигрыш, выигрыш меньше доллара, неизвестная валюта и битый JSON.</p>
+              <p class="muted" id="demo-expected"></p>
+              <div class="action-controls">
+                <button type="button" class="btn btn-primary" id="run-scenario">Запустить</button>
+              </div>
+            </div>
+
+            <div class="action">
+              <h2>Случайные ставки</h2>
+              <p>Игроки из списка имён, валюты из курсов, часть проигрышей и отмен, settledAt за последние 7 дней.</p>
+              <form class="action-controls" id="random-form">
+                <input class="input count-input" name="count" type="number" min="1" max="500" value="50" aria-label="Сколько ставок">
+                <button class="btn">Сгенерировать</button>
+              </form>
+            </div>
+
+            <div class="action">
+              <h2>Сброс</h2>
+              <p>Удаляет все ставки из базы и чистит обе очереди.</p>
+              <div class="action-controls">
+                <button type="button" class="btn btn-danger" id="reset">Сбросить всё</button>
+              </div>
+            </div>
+          </div>
+
+          <form class="panel slip" id="event-form" autocomplete="off">
+            <div class="slip-head">
+              <h2>Своё событие</h2>
+              <div class="segmented" role="radiogroup" aria-label="Тип события">
+                <label><input type="radio" name="type" value="bet.settled" checked><span>bet.settled</span></label>
+                <label><input type="radio" name="type" value="bet.rollback"><span>bet.rollback</span></label>
+              </div>
+            </div>
+            <div class="slip-body">
+              <label class="field span-2"><span class="field-label">betId</span>
+                <span class="with-button">
+                  <input class="input" name="betId">
+                  <button type="button" class="btn btn-icon" id="new-bet-id" title="Новый id" aria-label="Новый id">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg>
+                  </button>
+                </span>
+              </label>
+              <label class="field settled-only"><span class="field-label">playerId</span><input class="input" name="playerId" value="alice" list="players"></label>
+              <label class="field settled-only"><span class="field-label">currency</span><input class="input" name="currency" value="USD" list="currencies"></label>
+              <label class="field settled-only"><span class="field-label">stake</span><input class="input" name="stake" type="number" step="any" value="10"></label>
+              <label class="field settled-only"><span class="field-label">winAmount</span><input class="input" name="winAmount" type="number" step="any" value="25"></label>
+              <label class="field span-2 settled-only"><span class="field-label">settledAt</span><input class="input" name="settledAt" type="datetime-local"></label>
+            </div>
+            <div class="slip-foot">
+              <p class="muted">Поля не проверяются нарочно: кривое событие дойдёт до сервиса и уйдёт в DLQ, счётчик сверху это покажет.</p>
+              <button class="btn btn-primary btn-block">Отправить</button>
+            </div>
+          </form>
+
+          <div class="panel log">
+            <h2>Отправлено отсюда</h2>
+            <ul class="sent-log" id="sent-log"></ul>
+          </div>
+        </div>
+      </section>
+
+      <p class="status" id="status"></p>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <datalist id="players"></datalist>
+  <datalist id="currencies"></datalist>
+  <script src="app.js"></script>
+</body>
+</html>
