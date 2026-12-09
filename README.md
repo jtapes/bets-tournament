@@ -2,6 +2,12 @@
 
 Сервис считает очки игроков по событиям ставок из RabbitMQ и отдаёт лидерборд. NestJS, PostgreSQL, RabbitMQ.
 
+Демо: https://bets-tournament.onrender.com (бесплатный тариф Render: после простоя первый запрос идёт до минуты).
+
+```bash
+curl -H "X-Player-Id: bob" https://bets-tournament.onrender.com/leaderboard
+```
+
 ## Где что по заданию
 
 | пункт | где |
